@@ -1,0 +1,281 @@
+:root {
+  --iron-950: #171a1f;
+  --iron-900: #22272e;
+  --iron-800: #343a40;
+  --iron-700: #4d5660;
+
+  --steel-100: #e9edf0;
+  --steel-200: #d8dde2;
+  --steel-300: #b9c1c9;
+
+  --paper: #f5f6f7;
+  --white: #ffffff;
+
+  --orange-700: #b84a00;
+  --orange-600: #d85a00;
+  --orange-500: #f26b21;
+  --orange-300: #ffc08e;
+
+  --success: #19713a;
+  --danger: #b42318;
+  --link: #155e9c;
+
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  color: var(--iron-900);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    linear-gradient(135deg, rgba(23, 26, 31, 0.05) 25%, transparent 25%) -12px 0 /
+      24px 24px,
+    linear-gradient(225deg, rgba(23, 26, 31, 0.03) 25%, transparent 25%) -12px 0 /
+      24px 24px,
+    var(--paper);
+  color: var(--iron-900);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--iron-950);
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+
+h2 {
+  font-size: 24px;
+}
+
+h3 {
+  font-size: 18px;
+}
+
+p {
+  line-height: 1.55;
+}
+
+.container {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 20px 0;
+}
+
+/* Верхняя панель */
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin-bottom: 12px;
+  background: var(--iron-950);
+  border-bottom: 4px solid var(--orange-500);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+header .container {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+header nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  min-height: 64px;
+}
+
+header a {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+header a:hover {
+  color: var(--orange-300);
+  text-decoration: none;
+}
+
+/* Кнопки */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--orange-700);
+  border-radius: 5px;
+  background: var(--orange-600);
+  color: var(--white);
+  font-weight: 700;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:hover {
+  background: var(--orange-700);
+  color: var(--white);
+  text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(184, 74, 0, 0.28);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  border-color: var(--steel-300);
+  background: var(--steel-300);
+  color: var(--iron-700);
+  box-shadow: none;
+  transform: none;
+}
+
+/* Поля форм */
+
+input,
+select {
+  width: 100%;
+  min-height: 42px;
+  margin: 6px 0 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--steel-300);
+  border-radius: 5px;
+  outline: none;
+  background: var(--white);
+  color: var(--iron-900);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--orange-500);
+  box-shadow: 0 0 0 3px rgba(242, 107, 33, 0.2);
+}
+
+label {
+  display: block;
+  color: var(--iron-800);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Карточки, каталог, таблицы */
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--steel-200);
+  border-top: 3px solid var(--iron-800);
+  border-radius: 7px;
+  background: var(--white);
+  box-shadow: 0 2px 7px rgba(23, 26, 31, 0.08);
+}
+
+.card:not(form) {
+  padding: 14px;
+}
+
+form.card {
+  padding: 18px;
+}
+
+.card h3 {
+  margin: 10px 0 8px;
+}
+
+.card p {
+  margin: 5px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 16px;
+}
+
+/* Сообщения */
+
+.error {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--danger);
+  border-radius: 4px;
+  background: #fff0ef;
+  color: #821b13;
+}
+
+.success {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--success);
+  border-radius: 4px;
+  background: #edf9f0;
+  color: #12532b;
+}
+
+/* Списки заказов */
+
+ul {
+  padding-left: 20px;
+}
+
+li {
+  margin: 4px 0;
+}
+
+/* Телефон */
+
+@media (max-width: 600px) {
+  .container {
+    width: min(100% - 24px, 1120px);
+    padding: 16px 0;
+  }
+
+  header nav {
+    gap: 8px 12px;
+    min-height: 58px;
+  }
+
+  header .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

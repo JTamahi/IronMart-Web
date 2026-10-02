@@ -1,0 +1,53 @@
+import { Routes, Route } from "react-router-dom";
+import { Header } from "./components/Header";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { Home } from "./pages/Home";
+import { Catalog } from "./pages/Catalog";
+import { ProductPage } from "./pages/ProductPage";
+import { Cart } from "./pages/Cart";
+import { Checkout } from "./pages/Checkout";
+import { Login } from "./pages/Login";
+import { Register } from "./pages/Register";
+import { Account } from "./pages/Account";
+import { AdminLayout } from "./pages/admin/AdminLayout";
+import { AdminProducts } from "./pages/admin/Products";
+import { AdminOrders } from "./pages/admin/Orders";
+
+export default function App() {
+  return (
+    <>
+      <Header />
+
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/catalog" element={<Catalog />} />
+        <Route path="/products/:id" element={<ProductPage />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        <Route
+          path="/account"
+          element={
+            <ProtectedRoute>
+              <Account />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="orders" element={<AdminOrders />} />
+        </Route>
+      </Routes>
+    </>
+  );
+}
