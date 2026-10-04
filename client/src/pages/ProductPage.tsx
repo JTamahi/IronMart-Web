@@ -1,12 +1,30 @@
 import { Link, useParams } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FastenerIllustration } from "./Catalog";
-import { formatPrice, getProductById } from "../data/products";
+import { formatPrice, type ProductKind } from "../data/products";
 import "./ProductPage.css";
 
 type CartItem = {
   id: number;
   quantity: number;
+};
+
+type ApiProduct = {
+  id: number;
+  name: string;
+  description: string | null;
+  diameter: string | null;
+  length: string | null;
+  material: string | null;
+  coating: string | null;
+  headType: string | null;
+  driveType: string | null;
+  priceMinor: number;
+  stock: number;
+  unit: string;
+  isActive: boolean;
+  categoryId: number;
+  category: string;
 };
 
 function readCart(): CartItem[] {
@@ -32,21 +50,73 @@ function readCart(): CartItem[] {
   }
 }
 
+function getProductKind(category: string): ProductKind {
+  switch (category) {
+    case "Гвозди":
+      return "nail";
+    case "Болты":
+      return "bolt";
+    case "Гайки":
+      return "nut";
+    case "Шайбы":
+      return "washer";
+    default:
+      return "screw";
+  }
+}
+
 export function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const productId = Number(id);
-  const product = Number.isInteger(productId)
-    ? getProductById(productId)
-    : undefined;
+
+  const [product, setProduct] = useState<ApiProduct | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
 
-  if (!product) {
+  useEffect(() => {
+    if (!Number.isInteger(productId)) {
+      setError("Некорректный ID товара");
+      setLoading(false);
+      return;
+    }
+
+    async function loadProduct() {
+      try {
+        const response = await fetch(`/api/products/${productId}`);
+
+        if (!response.ok) {
+          throw new Error("Товар не найден");
+        }
+
+        const data: ApiProduct = await response.json();
+        setProduct(data);
+      } catch (loadError) {
+        console.error(loadError);
+        setError("Не удалось загрузить товар. Проверь Backend.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProduct();
+  }, [productId]);
+
+  if (loading) {
+    return (
+      <main className="container im-product-page">
+        <p className="im-loading">Загрузка товара...</p>
+      </main>
+    );
+  }
+
+  if (error || !product) {
     return (
       <main className="container im-not-found">
         <h1>Товар не найден</h1>
-        <p>Возможно, товар был удалён или ссылка введена неверно.</p>
+        <p>{error || "Возможно, товар был удалён или ссылка введена неверно."}</p>
         <Link className="btn" to="/catalog">
           Вернуться в каталог
         </Link>
@@ -56,6 +126,23 @@ export function ProductPage() {
 
   const currentProduct = product;
   const unavailable = product.stock === 0;
+
+  const size = [product.diameter, product.length]
+    .filter(Boolean)
+    .join(" × ");
+
+  const kind = getProductKind(product.category);
+
+  const specifications: Record<string, string> = {
+    "Тип крепежа": product.name,
+    "Диаметр": product.diameter ?? "—",
+    "Длина": product.length ?? "—",
+    "Материал": product.material ?? "—",
+    "Покрытие": product.coating ?? "—",
+    "Тип головки": product.headType ?? "—",
+    "Тип шлица": product.driveType ?? "—",
+    "Упаковка": product.unit,
+  };
 
   function increaseQuantity() {
     setQuantity((current) => Math.min(current + 1, currentProduct.stock));
@@ -103,8 +190,8 @@ export function ProductPage() {
 
       <section className="im-product-main">
         <div className="im-product-large-visual">
-          <span className="im-large-badge">{product.size}</span>
-          <FastenerIllustration kind={product.kind} />
+          <span className="im-large-badge">{size || "Крепёж"}</span>
+          <FastenerIllustration kind={kind} />
           <span className="im-large-category">{product.category}</span>
         </div>
 
@@ -112,11 +199,11 @@ export function ProductPage() {
           <span className="im-product-page-category">{product.category}</span>
 
           <h1>
-            {product.name} <small>{product.size}</small>
+            {product.name} <small>{size}</small>
           </h1>
 
           <p className="im-product-page-description">
-            {product.fullDescription}
+            {product.description ?? "Описание отсутствует."}
           </p>
 
           <div
@@ -190,7 +277,7 @@ export function ProductPage() {
         </div>
 
         <dl className="im-specifications">
-          {Object.entries(product.specifications).map(([name, value]) => (
+          {Object.entries(specifications).map(([name, value]) => (
             <div key={name}>
               <dt>{name}</dt>
               <dd>{value}</dd>
@@ -200,9 +287,7 @@ export function ProductPage() {
       </section>
 
       <section className="im-product-notice">
-        <strong>Учебная версия IronMart.</strong> Данные о товарах и остатках
-        сейчас демонстрационные; после подключения Backend они будут
-        загружаться из PostgreSQL.
+        <strong>IronMart.</strong> Данные о товарах и остатках загружаются из PostgreSQL.
       </section>
     </main>
   );

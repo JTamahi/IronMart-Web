@@ -194,14 +194,18 @@ export function Home() {
         </div>
       </section>
 
-      <section className="container im-home-final">
-        <div>
+      <section className="im-home-cta">
+        <div className="im-home-cta-content">
           <span className="im-eyebrow">IRONMART</span>
+
           <h2>Нужен крепёж для следующей задачи?</h2>
-          <p>Открой каталог и добавь нужные позиции в корзину.</p>
+
+          <p>
+            Открой каталог и добавь необходимые позиции в корзину.
+          </p>
         </div>
 
-        <Link className="im-final-button" to="/catalog">
+        <Link className="im-home-cta-button" to="/catalog">
           Перейти в каталог
         </Link>
       </section>

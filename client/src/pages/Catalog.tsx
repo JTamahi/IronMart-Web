@@ -1,12 +1,7 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import {
-  formatPrice,
-  products,
-  type Product,
-  type ProductKind,
-} from "../data/products";
+import { formatPrice, type Product, type ProductKind } from "../data/products";
 import "./Catalog.css";
 
 type CartItem = {
@@ -14,7 +9,23 @@ type CartItem = {
   quantity: number;
 };
 
-const categories = ["Все", ...new Set(products.map((p) => p.category))];
+type ApiProduct = {
+  id: number;
+  name: string;
+  description: string | null;
+  diameter: string | null;
+  length: string | null;
+  material: string | null;
+  coating: string | null;
+  headType: string | null;
+  driveType: string | null;
+  priceMinor: number;
+  stock: number;
+  unit: string;
+  isActive: boolean;
+  categoryId: number;
+  category: string;
+};
 
 function readCart(): CartItem[] {
   try {
@@ -36,6 +47,21 @@ function readCart(): CartItem[] {
     });
   } catch {
     return [];
+  }
+}
+
+function getProductKind(category: string): ProductKind {
+  switch (category) {
+    case "Гвозди":
+      return "nail";
+    case "Болты":
+      return "bolt";
+    case "Гайки":
+      return "nut";
+    case "Шайбы":
+      return "washer";
+    default:
+      return "screw";
   }
 }
 
@@ -146,15 +172,47 @@ export function FastenerIllustration({ kind }: { kind: ProductKind }) {
 export function Catalog() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Все");
+  const [apiProducts, setApiProducts] = useState<ApiProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [cart, setCart] = useState<CartItem[]>(readCart);
   const [message, setMessage] = useState("");
 
-  const filteredProducts = products.filter((product) => {
+  useEffect(() => {
+    async function loadProducts() {
+      try {
+        const response = await fetch("/api/products");
+
+        if (!response.ok) {
+          throw new Error("Не удалось получить каталог");
+        }
+
+        const data: ApiProduct[] = await response.json();
+        setApiProducts(data);
+      } catch (loadError) {
+        console.error(loadError);
+        setError("Не удалось загрузить товары. Проверь Backend.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProducts();
+  }, []);
+
+  const categories: string[] = [
+    "Все",
+    ...Array.from(new Set(apiProducts.map((product) => product.category))),
+  ];
+
+  const filteredProducts = apiProducts.filter((product) => {
     const matchesCategory =
       category === "Все" || product.category === category;
 
     const text =
-      `${product.name} ${product.size} ${product.description}`.toLowerCase();
+      `${product.name} ${product.diameter ?? ""} ${product.length ?? ""} ${
+        product.description ?? ""
+      }`.toLowerCase();
 
     return matchesCategory && text.includes(search.trim().toLowerCase());
   });
@@ -180,7 +238,7 @@ export function Catalog() {
 
     localStorage.setItem("cart", JSON.stringify(nextCart));
     setCart(nextCart);
-    setMessage(`${product.name} ${product.size} добавлен в корзину.`);
+    setMessage(`${product.name} добавлен в корзину.`);
   }
 
   return (
@@ -225,104 +283,140 @@ export function Catalog() {
 
       <div className="im-catalog-meta">
         <span>Найдено товаров: {filteredProducts.length}</span>
-        <span>Демонстрационный каталог</span>
+        <span>Данные загружаются из PostgreSQL</span>
       </div>
 
       <p className="im-cart-message" role="status" aria-live="polite">
         {message}
       </p>
 
-      <div className="im-product-grid">
-        {filteredProducts.map((product, index) => {
-          const inCart =
-            cart.find((item) => item.id === product.id)?.quantity ?? 0;
+      {loading && <p className="im-loading">Загрузка товаров...</p>}
 
-          const unavailable = product.stock === 0;
-          const limitReached = inCart >= product.stock;
+      {error && <p className="error">{error}</p>}
 
-          return (
-            <article
-              className="im-product-card"
-              key={product.id}
-              style={{ "--card-index": index } as CSSProperties}
-            >
-              <Link
-                className="im-product-link"
-                to={`/products/${product.id}`}
-                aria-label={`Открыть товар: ${product.name} ${product.size}`}
+      {!loading && !error && (
+        <div className="im-product-grid">
+          {filteredProducts.map((product, index) => {
+            const inCart =
+              cart.find((item) => item.id === product.id)?.quantity ?? 0;
+
+            const unavailable = product.stock === 0;
+            const limitReached = inCart >= product.stock;
+            const size = [product.diameter, product.length]
+              .filter(Boolean)
+              .join(" × ");
+
+            const productForCart: Product = {
+              id: product.id,
+              name: product.name,
+              category: product.category,
+              description: product.description ?? "Описание отсутствует.",
+              fullDescription: product.description ?? "Описание отсутствует.",
+              size: size || "Крепёж",
+              priceMinor: product.priceMinor,
+              stock: product.stock,
+              unit: product.unit,
+              kind: getProductKind(product.category),
+              specifications: {
+                "Тип крепежа": product.name,
+                Диаметр: product.diameter ?? "—",
+                Длина: product.length ?? "—",
+                Материал: product.material ?? "—",
+                Покрытие: product.coating ?? "—",
+                "Тип головки": product.headType ?? "—",
+                "Тип шлица": product.driveType ?? "—",
+                Упаковка: product.unit,
+              },
+            };
+
+            return (
+              <article
+                className="im-product-card"
+                key={product.id}
+                style={{ "--card-index": index } as CSSProperties}
               >
-                <div className="im-product-visual">
-                  <span className="im-product-size">{product.size}</span>
+                <Link
+                  className="im-product-link"
+                  to={`/products/${product.id}`}
+                  aria-label={`Открыть товар: ${product.name}`}
+                >
+                  <div className="im-product-visual">
+                    <span className="im-product-size">
+                      {size || "Крепёж"}
+                    </span>
 
-                  <FastenerIllustration kind={product.kind} />
+                    <FastenerIllustration
+                      kind={getProductKind(product.category)}
+                    />
 
-                  <span className="im-product-visual-label">
+                    <span className="im-product-visual-label">
+                      {product.category}
+                    </span>
+                  </div>
+                </Link>
+
+                <div className="im-product-content">
+                  <span className="im-product-category">
                     {product.category}
                   </span>
-                </div>
-              </Link>
 
-              <div className="im-product-content">
-                <span className="im-product-category">
-                  {product.category}
-                </span>
-
-                <h2>
-                  <Link to={`/products/${product.id}`}>
-                    {product.name}
-                  </Link>
-                </h2>
-
-                <p className="im-product-description">
-                  {product.description}
-                </p>
-
-                <div
-                  className={`im-stock ${
-                    unavailable ? "im-stock-unavailable" : ""
-                  }`}
-                >
-                  <span aria-hidden="true" />
-                  {unavailable
-                    ? "Нет в наличии"
-                    : `В наличии: ${product.stock} уп.`}
-                </div>
-
-                <div className="im-product-bottom">
-                  <div className="im-product-price">
-                    <strong>{formatPrice(product.priceMinor)}</strong>
-                    <span>за {product.unit}</span>
-                  </div>
-
-                  <div className="im-card-buttons">
-                    <Link
-                      className="im-details-button"
-                      to={`/products/${product.id}`}
-                    >
-                      Подробнее
+                  <h2>
+                    <Link to={`/products/${product.id}`}>
+                      {product.name}
                     </Link>
+                  </h2>
 
-                    <button
-                      type="button"
-                      className="im-buy-button"
-                      disabled={unavailable || limitReached}
-                      onClick={() => addToCart(product)}
-                    >
-                      {unavailable
-                        ? "Нет"
-                        : limitReached
-                          ? "Всё"
-                          : "+"}
-                    </button>
+                  <p className="im-product-description">
+                    {product.description ?? "Описание отсутствует."}
+                  </p>
+
+                  <div
+                    className={`im-stock ${
+                      unavailable ? "im-stock-unavailable" : ""
+                    }`}
+                  >
+                    <span aria-hidden="true" />
+                    {unavailable
+                      ? "Нет в наличии"
+                      : `В наличии: ${product.stock} уп.`}
+                  </div>
+
+                  <div className="im-product-bottom">
+                    <div className="im-product-price">
+                      <strong>{formatPrice(product.priceMinor)}</strong>
+                      <span>за {product.unit}</span>
+                    </div>
+
+                    <div className="im-card-buttons">
+                      <Link
+                        className="im-details-button"
+                        to={`/products/${product.id}`}
+                      >
+                        Подробнее
+                      </Link>
+
+                      <button
+                        type="button"
+                        className="im-buy-button"
+                        disabled={unavailable || limitReached}
+                        onClick={() => addToCart(productForCart)}
+                      >
+                        {unavailable
+                          ? "Нет"
+                          : limitReached
+                            ? "Всё"
+                            : "+"}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-      {filteredProducts.length === 0 && (
+      {!loading && !error && filteredProducts.length === 0 && (
         <div className="im-empty">
           <h2>Ничего не найдено</h2>
           <p>Измени поисковый запрос или выбери другую категорию.</p>

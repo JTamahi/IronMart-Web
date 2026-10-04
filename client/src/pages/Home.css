@@ -432,13 +432,17 @@
 
 /* Финальный блок */
 
+/* Финальный блок */
+
 .im-home-final {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 25px;
-  margin-top: 55px;
-  padding: 28px;
+
+  margin: 55px 0 0;
+  padding: 34px 40px;
+
   border: 1px solid #d8dde2;
   border-radius: 12px;
   background: #fff;
@@ -509,8 +513,9 @@
   .im-section-heading,
   .im-home-banner-layout,
   .im-home-final {
-    align-items: flex-start;
-    flex-direction: column;
+    margin: 42px 14px 0;
+    padding: 26px 22px;
+    box-sizing: border-box;
   }
 
   .im-category-grid,
@@ -530,5 +535,21 @@
 
   .im-category-card:hover {
     transform: none;
+  }
+}
+
+.im-home .im-home-final {
+  width: calc(100% - 48px);
+  margin: 25px auto 0;
+  padding: 24px 15px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .im-home .im-home-final {
+    width: calc(100% - 32px);
+    margin: 42px auto 0;
+    padding: 26px 15px;
+    box-sizing: border-box;
   }
 }
