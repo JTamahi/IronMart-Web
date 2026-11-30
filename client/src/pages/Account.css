@@ -103,22 +103,27 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
-.account-order header,
-.account-order footer {
+.account-order-head,
+.account-order-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  color: inherit;
 }
 
-.account-order header div {
+.account-order-head > div {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.account-order header span {
+.account-order-head > div span {
   color: #5a6572;
   font-size: 14px;
 }
@@ -146,22 +151,22 @@
   background: #e8edf2;
 }
 
-.account-order header .order-status-NEW {
+.account-order-head .order-status-NEW {
   background: #dbeafe;
   color: #1d4ed8;
 }
 
-.account-order header .order-status-CONFIRMED {
+.account-order-head .order-status-CONFIRMED {
   background: #fef3c7;
   color: #92400e;
 }
 
-.account-order header .order-status-COMPLETED {
+.account-order-head .order-status-COMPLETED {
   background: #dcfce7;
   color: #166534;
 }
 
-.account-order header .order-status-CANCELLED {
+.account-order-head .order-status-CANCELLED {
   background: #fee2e2;
   color: #991b1b;
 }

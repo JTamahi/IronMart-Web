@@ -135,7 +135,7 @@ export function Account() {
         <div className="account-orders">
           {orders.map((order) => (
             <article key={order.id} className="account-order">
-              <header>
+              <div className="account-order-head">
                 <div>
                   <strong>Заказ №{order.id}</strong>
                   <span>{new Date(order.createdAt).toLocaleString("ru-RU")}</span>
@@ -144,7 +144,7 @@ export function Account() {
                 <span className={`order-status order-status-${order.status}`}>
                   {statusLabels[order.status] ?? order.status}
                 </span>
-              </header>
+              </div>
 
               <ul>
                 {order.items.map((item, index) => (
@@ -157,7 +157,7 @@ export function Account() {
                 ))}
               </ul>
 
-              <footer>
+              <div className="account-order-foot">
                 <strong>Итого: {money(order.totalMinor)}</strong>
 
                 {order.status === "NEW" && (
@@ -170,7 +170,7 @@ export function Account() {
                     {busyId === order.id ? "Отмена..." : "Отменить заказ"}
                   </button>
                 )}
-              </footer>
+              </div>
             </article>
           ))}
         </div>
