@@ -6,6 +6,7 @@ const pool = require("./db/pool");
 const productsRouter = require("./routes/products");
 const authRouter = require("./routes/auth");
 const adminRouter = require("./routes/admin");
+const ordersRouter = require("./routes/orders");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,6 +16,7 @@ app.use(express.json());
 app.use("/api/products", productsRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/orders", ordersRouter);
 
 app.get("/api/health", async (req, res) => {
   try {

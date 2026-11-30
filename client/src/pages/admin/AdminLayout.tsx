@@ -1,18 +1,18 @@
-import { Outlet, Link } from "react-router-dom";
+import { Outlet, NavLink } from "react-router-dom";
+import "./AdminLayout.css";
 
 export function AdminLayout() {
   return (
-    <div>
-      <div className="container">
-        <nav style={{ marginBottom: 16 }}>
-          <Link to="/admin/products">Товары</Link>{" | "}
-          <Link to="/admin/orders">Заказы</Link>{" | "}
-          <Link to="/catalog">На сайт</Link>
-        </nav>
-      </div>
-      <div className="container">
-        <Outlet />
-      </div>
+    <div className="container">
+      <nav className="admin-nav" aria-label="Админ-панель">
+        <NavLink to="/admin/products">Товары</NavLink>
+        <NavLink to="/admin/orders">Заказы</NavLink>
+        <NavLink to="/catalog" className="admin-nav-site">
+          На сайт
+        </NavLink>
+      </nav>
+
+      <Outlet />
     </div>
   );
 }

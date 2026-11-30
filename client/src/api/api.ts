@@ -84,6 +84,12 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+      deleteProduct: (id: number) =>
+    request<void>(`/admin/products/${id}`, { method: "DELETE" }),
+
+  getAdminCategories: () =>
+    request<{ id: number; name: string }[]>("/admin/categories"),
+
   getAdminOrders: () => request<any[]>("/admin/orders"),
 
   updateOrderStatus: (id: number, status: string) =>

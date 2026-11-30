@@ -25,7 +25,13 @@ export function Checkout() {
 
     try {
       const raw = localStorage.getItem("cart");
-      const items: { productId: number; quantity: number }[] = raw ? JSON.parse(raw) : [];
+      const cart: { id?: number; productId?: number; quantity: number }[] = raw
+        ? JSON.parse(raw)
+        : [];
+      const items = cart.map((item) => ({
+        productId: item.productId ?? item.id,
+        quantity: item.quantity,
+      }));
 
       if (items.length === 0) {
         setError("Корзина пуста");
