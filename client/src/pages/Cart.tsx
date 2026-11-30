@@ -225,10 +225,6 @@ export function Cart() {
             ← Продолжить покупки
           </Link>
 
-          <p className="im-summary-note">
-            Это демонстрационная корзина. Оформление заказа подключим после
-            создания Backend.
-          </p>
         </aside>
       </div>
     </main>
