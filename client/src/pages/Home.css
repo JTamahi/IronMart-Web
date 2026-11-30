@@ -433,6 +433,7 @@
 /* Финальный блок */
 
 /* Финальный блок */
+/* Финальный блок */
 
 .im-home-final {
   display: flex;
@@ -440,9 +441,11 @@
   justify-content: space-between;
   gap: 25px;
 
-  margin: 55px 0 0;
-  padding: 34px 40px;
+  width: calc(100% - 0px);
+  margin: 55px auto 0;
+  padding: 34px 20px;
 
+  box-sizing: border-box;
   border: 1px solid #d8dde2;
   border-radius: 12px;
   background: #fff;
@@ -453,8 +456,12 @@
 }
 
 .im-home-final p {
+  margin: 0;
   color: #59636e;
 }
+
+
+/* Адаптация для планшетов */
 
 @media (max-width: 900px) {
   .im-hero-layout,
@@ -471,6 +478,9 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* Адаптация для телефонов */
 
 @media (max-width: 600px) {
   .im-hero-layout {
@@ -513,9 +523,19 @@
   .im-section-heading,
   .im-home-banner-layout,
   .im-home-final {
-    margin: 42px 14px 0;
-    padding: 26px 22px;
-    box-sizing: border-box;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+.im-home-final {
+  width: calc(100% - 16px);
+  margin: 42px auto 0;
+  padding: 26px 22px;
+  box-sizing: border-box;
+}
+
+  .im-final-button {
+    width: 100%;
   }
 
   .im-category-grid,
@@ -528,6 +548,7 @@
   }
 }
 
+
 @media (prefers-reduced-motion: reduce) {
   .im-category-card {
     transition: none;
@@ -535,21 +556,5 @@
 
   .im-category-card:hover {
     transform: none;
-  }
-}
-
-.im-home .im-home-final {
-  width: calc(100% - 48px);
-  margin: 25px auto 0;
-  padding: 24px 15px;
-  box-sizing: border-box;
-}
-
-@media (max-width: 600px) {
-  .im-home .im-home-final {
-    width: calc(100% - 32px);
-    margin: 42px auto 0;
-    padding: 26px 15px;
-    box-sizing: border-box;
   }
 }
