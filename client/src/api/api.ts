@@ -70,6 +70,11 @@ export const api = {
 
   getMyOrders: () => request<any[]>("/orders/my"),
 
+  cancelMyOrder: (id: number) =>
+    request<{ id: number; status: string }>(`/orders/${id}/cancel`, {
+      method: "PATCH",
+    }),
+
   getAdminProducts: () => request<any[]>("/admin/products"),
 
   createProduct: (data: any) =>

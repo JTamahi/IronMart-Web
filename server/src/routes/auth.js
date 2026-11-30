@@ -6,7 +6,12 @@ const pool = require("../db/pool");
 const router = express.Router();
 
 router.post("/register", async (req, res) => {
-  const { name, email, password, phone } = req.body;
+ const body = req.body ?? {};
+const name = typeof body.name === "string" ? body.name.trim() : "";
+const email =
+  typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+const password = typeof body.password === "string" ? body.password : "";
+const phone = typeof body.phone === "string" ? body.phone.trim() : "";
 
   if (!name || !email || !password) {
     return res.status(400).json({
@@ -65,7 +70,10 @@ router.post("/register", async (req, res) => {
 });
 
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+  const body = req.body ?? {};
+const email =
+  typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+const password = typeof body.password === "string" ? body.password : "";
 
   if (!email || !password) {
     return res.status(400).json({

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useState } from "react";
 
 type User = {
   id: number;
@@ -16,35 +16,44 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+function userFromToken(token: string | null): User | null {
+  if (!token) return null;
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1]));
-        setUser({
-          id: payload.id,
-          email: payload.email,
-          name: payload.name,
-          role: payload.role || "USER",
-        });
-      } catch {
-        localStorage.removeItem("token");
-      }
+  try {
+    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes));
+
+    if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) {
+      return null;
     }
-  }, []);
 
-  const login = (token: string) => {
-    localStorage.setItem("token", token);
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    setUser({
+    return {
       id: payload.id,
       email: payload.email,
       name: payload.name,
-      role: payload.role || "USER",
-    });
+      role: payload.role === "ADMIN" ? "ADMIN" : "USER",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function readStoredUser(): User | null {
+  const token = localStorage.getItem("token");
+  const user = userFromToken(token);
+
+  if (token && !user) localStorage.removeItem("token");
+
+  return user;
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(readStoredUser);
+
+  const login = (token: string) => {
+    localStorage.setItem("token", token);
+    setUser(userFromToken(token));
   };
 
   const logout = () => {

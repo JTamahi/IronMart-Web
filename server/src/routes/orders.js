@@ -167,4 +167,57 @@ router.get("/my", async (req, res) => {
   }
 });
 
+router.patch("/:id/cancel", async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+    return res.status(400).json({ message: "Некорректный ID заказа" });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const { rows } = await client.query(
+      "SELECT status FROM orders WHERE id = $1 AND user_id = $2 FOR UPDATE",
+      [id, req.user.id]
+    );
+
+    if (!rows[0]) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ message: "Заказ не найден" });
+    }
+
+    if (rows[0].status !== "NEW") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        message: "Отменить можно только новый заказ",
+      });
+    }
+
+    await client.query(
+      `UPDATE products p
+       SET stock = p.stock + oi.quantity
+       FROM order_items oi
+       WHERE oi.product_id = p.id AND oi.order_id = $1`,
+      [id]
+    );
+
+    await client.query(
+      "UPDATE orders SET status = 'CANCELLED' WHERE id = $1",
+      [id]
+    );
+
+    await client.query("COMMIT");
+    res.json({ id, status: "CANCELLED" });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Cancel order error:", error);
+    res.status(500).json({ message: "Не удалось отменить заказ" });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;
