@@ -2,11 +2,15 @@ const pool = require("../db/pool");
 const { withTransaction } = require("../db/transaction");
 const { HttpError } = require("../utils/httpError");
 
+const DELIVERY_FEE_MINOR = 250000; // 2 500 ₸
+const PAYMENT_METHODS = ["ON_RECEIPT", "ONLINE"];
+
 async function createOrder(req, res) {
   const body = req.body ?? {};
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
   const address = typeof body.address === "string" ? body.address.trim() : "";
   const deliveryMethod = body.deliveryMethod;
+  const paymentMethod = body.paymentMethod ?? "ON_RECEIPT";
 
   if (phone.length < 5 || phone.length > 30) {
     throw new HttpError(400, "Укажите корректный телефон");
@@ -14,6 +18,10 @@ async function createOrder(req, res) {
 
   if (!["PICKUP", "DELIVERY"].includes(deliveryMethod)) {
     throw new HttpError(400, "Некорректный способ получения");
+  }
+
+  if (!PAYMENT_METHODS.includes(paymentMethod)) {
+    throw new HttpError(400, "Некорректный способ оплаты");
   }
 
   if (deliveryMethod === "DELIVERY" && !address) {
@@ -49,6 +57,8 @@ async function createOrder(req, res) {
   }
 
   const ids = [...wanted.keys()];
+  const deliveryFee = deliveryMethod === "DELIVERY" ? DELIVERY_FEE_MINOR : 0;
+  const paymentStatus = paymentMethod === "ONLINE" ? "PAID" : "UNPAID";
 
   try {
     const result = await withTransaction(async (client) => {
@@ -65,7 +75,7 @@ async function createOrder(req, res) {
         throw new HttpError(400, "Некоторые товары не найдены");
       }
 
-      let total = 0;
+      let itemsTotal = 0;
 
       for (const p of products) {
         const quantity = wanted.get(p.id);
@@ -81,15 +91,27 @@ async function createOrder(req, res) {
           );
         }
 
-        total += p.price_minor * quantity;
+        itemsTotal += p.price_minor * quantity;
       }
+
+      const total = itemsTotal + deliveryFee;
 
       const order = await client.query(
         `INSERT INTO orders
-           (user_id, status, phone, address, delivery_method, total_minor)
-         VALUES ($1, 'NEW', $2, $3, $4, $5)
+           (user_id, status, phone, address, delivery_method, total_minor,
+            delivery_fee_minor, payment_method, payment_status)
+         VALUES ($1, 'NEW', $2, $3, $4, $5, $6, $7, $8)
          RETURNING id`,
-        [req.user.id, phone, address || null, deliveryMethod, total]
+        [
+          req.user.id,
+          phone,
+          address || null,
+          deliveryMethod,
+          total,
+          deliveryFee,
+          paymentMethod,
+          paymentStatus,
+        ]
       );
 
       const orderId = order.rows[0].id;
@@ -110,7 +132,12 @@ async function createOrder(req, res) {
         );
       }
 
-      return { id: orderId, totalMinor: total };
+      return {
+        id: orderId,
+        totalMinor: total,
+        deliveryFeeMinor: deliveryFee,
+        paymentStatus,
+      };
     });
 
     res.status(201).json(result);
@@ -128,6 +155,11 @@ async function getMyOrders(req, res) {
        o.id,
        o.status,
        o.total_minor AS "totalMinor",
+       o.delivery_fee_minor AS "deliveryFeeMinor",
+       o.delivery_method AS "deliveryMethod",
+       o.address,
+       o.payment_method AS "paymentMethod",
+       o.payment_status AS "paymentStatus",
        o.created_at AS "createdAt",
        COALESCE((
          SELECT json_agg(json_build_object(
@@ -177,7 +209,13 @@ async function cancelOrder(req, res) {
     );
 
     await client.query(
-      "UPDATE orders SET status = 'CANCELLED' WHERE id = $1",
+      `UPDATE orders
+       SET status = 'CANCELLED',
+           payment_status = CASE
+             WHEN payment_status = 'PAID' THEN 'REFUNDED'
+             ELSE payment_status
+           END
+       WHERE id = $1`,
       [id]
     );
 

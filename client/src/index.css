@@ -314,3 +314,25 @@ body {
 .im-notice p {
   margin: 2px 0;
 }
+
+.im-page {
+  animation: im-page-in 0.28s ease-out;
+}
+
+@keyframes im-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .im-page {
+    animation: none;
+  }
+}

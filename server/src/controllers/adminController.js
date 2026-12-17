@@ -211,6 +211,9 @@ async function getOrders(req, res) {
        o.address,
        o.delivery_method AS "deliveryMethod",
        o.total_minor AS "totalMinor",
+       o.delivery_fee_minor AS "deliveryFeeMinor",
+       o.payment_method AS "paymentMethod",
+       o.payment_status AS "paymentStatus",
        o.created_at AS "createdAt",
        u.name AS "customerName",
        u.email AS "customerEmail",
@@ -267,16 +270,26 @@ async function updateOrderStatus(req, res) {
       );
     }
 
-    await client.query("UPDATE orders SET status = $1 WHERE id = $2", [
-      status,
-      id,
-    ]);
+    await client.query(
+      `UPDATE orders
+       SET status = $1::varchar,
+           payment_status = CASE
+             WHEN $1::varchar = 'COMPLETED' AND payment_status = 'UNPAID'
+               THEN 'PAID'
+             WHEN $1::varchar = 'CANCELLED' AND payment_status = 'PAID'
+               THEN 'REFUNDED'
+             ELSE payment_status
+           END
+       WHERE id = $2`,
+      [status, id]
+    );
 
     return { id, status };
   });
 
   res.json(result);
 }
+
 
 module.exports = {
   check,

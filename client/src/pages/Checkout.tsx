@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../cart/useCart";
 import { formatPrice } from "../data/products";
 import { MapView } from "../components/MapView";
-import { DEFAULT_CENTER, STORE } from "../config/store";
+import { DEFAULT_CENTER, DELIVERY_FEE_MINOR, STORE } from "../config/store";
 import "./Checkout.css";
 
 type ApiProduct = {
@@ -20,6 +20,77 @@ type ApiProduct = {
 
 type Housing = "HOUSE" | "APARTMENT";
 type GeoState = "idle" | "loading" | "ok" | "error";
+type Payment = "ON_RECEIPT" | "ONLINE";
+
+function luhn(digits: string) {
+  let sum = 0;
+  let alternate = false;
+
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let value = Number(digits[i]);
+
+    if (alternate) {
+      value *= 2;
+      if (value > 9) value -= 9;
+    }
+
+    sum += value;
+    alternate = !alternate;
+  }
+
+  return sum % 10 === 0;
+}
+
+function formatCardNumber(value: string) {
+  return value
+    .replace(/\D/g, "")
+    .slice(0, 16)
+    .replace(/(.{4})/g, "$1 ")
+    .trim();
+}
+
+function formatExpiry(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 4);
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+}
+
+function validateCard(card: {
+  number: string;
+  holder: string;
+  expiry: string;
+  cvc: string;
+}): string | null {
+  const digits = card.number.replace(/\s/g, "");
+
+  if (!/^\d{16}$/.test(digits) || !luhn(digits)) {
+    return "Проверьте номер карты";
+  }
+
+  if (card.holder.trim().length < 2) {
+    return "Укажите имя владельца карты";
+  }
+
+  const match = /^(\d{2})\/(\d{2})$/.exec(card.expiry);
+
+  if (!match) return "Срок действия карты в формате ММ/ГГ";
+
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  const now = new Date();
+
+  if (month < 1 || month > 12) return "Некорректный месяц срока действия";
+
+  if (
+    year < now.getFullYear() ||
+    (year === now.getFullYear() && month < now.getMonth() + 1)
+  ) {
+    return "Срок действия карты истёк";
+  }
+
+  if (!/^\d{3}$/.test(card.cvc)) return "CVC состоит из трёх цифр";
+
+  return null;
+}
 
 export function Checkout() {
   const { user } = useAuth();
@@ -36,6 +107,14 @@ export function Checkout() {
   const [picked, setPicked] = useState<[number, number] | null>(null);
   const [geoState, setGeoState] = useState<GeoState>("idle");
   const geoRequest = useRef(0);
+
+  const [payment, setPayment] = useState<Payment>("ON_RECEIPT");
+  const [card, setCard] = useState({
+    number: "",
+    holder: "",
+    expiry: "",
+    cvc: "",
+  });
 
   const [form, setForm] = useState({
     phone: "",
@@ -96,7 +175,10 @@ export function Checkout() {
     [items, products]
   );
 
-  const total = lines.reduce((sum, line) => sum + line.total, 0);
+  const itemsTotal = lines.reduce((sum, line) => sum + line.total, 0);
+  const deliveryFee =
+    form.deliveryMethod === "DELIVERY" ? DELIVERY_FEE_MINOR : 0;
+  const grandTotal = itemsTotal + deliveryFee;
 
   async function handlePick(lat: number, lng: number) {
     setPicked([lat, lng]);
@@ -170,13 +252,28 @@ export function Checkout() {
       }
     }
 
+    if (payment === "ONLINE") {
+      const cardError = validateCard(card);
+
+      if (cardError) {
+        setError(cardError);
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
+      if (payment === "ONLINE") {
+        // учебная имитация обработки платежа
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
+
       await api.createOrder({
         phone: form.phone.trim(),
         address,
         deliveryMethod: form.deliveryMethod,
+        paymentMethod: payment,
         items: lines.map((line) => ({
           productId: line.id,
           quantity: line.quantity,
@@ -184,8 +281,12 @@ export function Checkout() {
       });
 
       clear();
-      setSuccess("Заказ оформлен. Переходим в личный кабинет...");
-      setTimeout(() => navigate("/account"), 1200);
+      setSuccess(
+        payment === "ONLINE"
+          ? "Оплата прошла успешно, заказ оформлен. Переходим в личный кабинет..."
+          : "Заказ оформлен. Переходим в личный кабинет..."
+      );
+      setTimeout(() => navigate("/account"), 1400);
     } catch (err: unknown) {
       setError(errorMessage(err, "Не удалось оформить заказ"));
       await loadProducts();
@@ -233,6 +334,14 @@ export function Checkout() {
     );
   }
 
+  const submitLabel = loading
+    ? payment === "ONLINE"
+      ? "Обработка платежа..."
+      : "Отправка..."
+    : payment === "ONLINE"
+      ? `Оплатить ${formatPrice(grandTotal)}`
+      : "Оформить заказ";
+
   return (
     <main className="container im-checkout">
       <div className="im-checkout-heading">
@@ -279,10 +388,10 @@ export function Checkout() {
           <div className="im-choice-group">
             {(
               [
-                ["PICKUP", "Самовывоз"],
-                ["DELIVERY", "Доставка"],
+                ["PICKUP", "Самовывоз", "Бесплатно"],
+                ["DELIVERY", "Доставка", `+ ${formatPrice(DELIVERY_FEE_MINOR)}`],
               ] as const
-            ).map(([value, label]) => (
+            ).map(([value, label, hint]) => (
               <label
                 key={value}
                 className={`im-choice ${
@@ -297,7 +406,10 @@ export function Checkout() {
                   onChange={() => setForm({ ...form, deliveryMethod: value })}
                   disabled={loading}
                 />
-                {label}
+                <span className="im-choice-text">
+                  {label}
+                  <small>{hint}</small>
+                </span>
               </label>
             ))}
           </div>
@@ -376,7 +488,7 @@ export function Checkout() {
                       onChange={() => setForm({ ...form, housing: value })}
                       disabled={loading}
                     />
-                    {label}
+                    <span className="im-choice-text">{label}</span>
                   </label>
                 ))}
               </div>
@@ -429,12 +541,120 @@ export function Checkout() {
             </>
           )}
 
+          <label>Способ оплаты</label>
+          <div className="im-choice-group">
+            {(
+              [
+                ["ON_RECEIPT", "При получении", "Наличными или картой"],
+                ["ONLINE", "Картой на сайте", "Оплата сразу"],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <label
+                key={value}
+                className={`im-choice ${
+                  payment === value ? "im-choice-active" : ""
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  value={value}
+                  checked={payment === value}
+                  onChange={() => setPayment(value)}
+                  disabled={loading}
+                />
+                <span className="im-choice-text">
+                  {label}
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+
+          {payment === "ONLINE" && (
+            <div className="im-card-form">
+              <p className="im-pay-note">
+                Демо-оплата: данные карты не сохраняются и никуда не
+                отправляются. Тестовая карта: 4242 4242 4242 4242, срок любой
+                будущий, CVC любые три цифры.
+              </p>
+
+              <label>
+                Номер карты
+                <input
+                  inputMode="numeric"
+                  autoComplete="cc-number"
+                  placeholder="0000 0000 0000 0000"
+                  value={card.number}
+                  onChange={(event) =>
+                    setCard({
+                      ...card,
+                      number: formatCardNumber(event.target.value),
+                    })
+                  }
+                  disabled={loading}
+                />
+              </label>
+
+              <label>
+                Имя владельца
+                <input
+                  autoComplete="cc-name"
+                  placeholder="IVAN IVANOV"
+                  value={card.holder}
+                  onChange={(event) =>
+                    setCard({ ...card, holder: event.target.value })
+                  }
+                  maxLength={40}
+                  disabled={loading}
+                />
+              </label>
+
+              <div className="im-card-row">
+                <label>
+                  Срок
+                  <input
+                    inputMode="numeric"
+                    autoComplete="cc-exp"
+                    placeholder="ММ/ГГ"
+                    value={card.expiry}
+                    onChange={(event) =>
+                      setCard({
+                        ...card,
+                        expiry: formatExpiry(event.target.value),
+                      })
+                    }
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  CVC
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="cc-csc"
+                    placeholder="•••"
+                    value={card.cvc}
+                    onChange={(event) =>
+                      setCard({
+                        ...card,
+                        cvc: event.target.value.replace(/\D/g, "").slice(0, 3),
+                      })
+                    }
+                    disabled={loading}
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
           <button
             className="btn im-checkout-submit"
             type="submit"
             disabled={loading || Boolean(success)}
           >
-            {loading ? "Отправка..." : "Оформить заказ"}
+            {submitLabel}
           </button>
         </form>
 
@@ -450,9 +670,23 @@ export function Checkout() {
             </div>
           ))}
 
+          <div className="im-checkout-line">
+            <span>Товары</span>
+            <strong>{formatPrice(itemsTotal)}</strong>
+          </div>
+
+          <div className="im-checkout-line">
+            <span>Доставка</span>
+            <strong>
+              {form.deliveryMethod === "DELIVERY"
+                ? formatPrice(DELIVERY_FEE_MINOR)
+                : "Бесплатно"}
+            </strong>
+          </div>
+
           <div className="im-checkout-total">
             <span>Итого</span>
-            <strong>{formatPrice(total)}</strong>
+            <strong>{formatPrice(grandTotal)}</strong>
           </div>
         </aside>
       </div>

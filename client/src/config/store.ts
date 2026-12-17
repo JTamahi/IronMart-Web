@@ -7,3 +7,6 @@ export const STORE = {
 };
 
 export const DEFAULT_CENTER: [number, number] = [43.2389, 76.8897];
+
+// 2 500 ₸ в минорных единицах (должно совпадать с сервером)
+export const DELIVERY_FEE_MINOR = 250000;

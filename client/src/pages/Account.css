@@ -1,232 +1,450 @@
-.account {
-  padding-bottom: 48px;
+.acc {
+  padding-top: 24px;
+  padding-bottom: 56px;
 }
 
-.account-profile {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin: 20px 0 32px;
-  padding: 24px;
-  background: #fff;
-  border-top: 4px solid #d95f02;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+.acc-head {
+  margin-bottom: 20px;
 }
 
-.account-avatar {
+.acc-layout {
   display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+/* Профиль */
+
+.acc-profile {
+  position: sticky;
+  top: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 22px;
+  border: 1px solid #d8dde2;
+  border-top: 4px solid #f26b21;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(23 26 31 / 7%);
+  text-align: center;
+}
+
+.acc-avatar {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 12px;
   border-radius: 50%;
-  background: #151a21;
-  color: #fff;
-  font-size: 28px;
+  background: linear-gradient(135deg, #343a40, #171a1f);
+  color: #f26b21;
+  font-size: 32px;
+  font-weight: 800;
+  place-items: center;
+}
+
+.acc-profile h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.acc-role {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e8edf2;
+  font-size: 12px;
   font-weight: 700;
 }
 
-.account-info {
-  flex: 1;
-  min-width: 200px;
-}
-
-.account-info h2 {
-  margin: 0 0 4px;
-}
-
-.account-info p {
-  margin: 2px 0;
-  color: #5a6572;
-}
-
-.account-role {
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: #e8edf2;
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.account-role-ADMIN {
+.acc-role-ADMIN {
   background: #fde6d3;
   color: #a84300;
 }
 
-.account-heading {
-  display: flex;
-  align-items: center;
+.acc-contacts {
+  width: 100%;
+  margin: 18px 0;
+  padding: 14px 0;
+  border-top: 1px solid #edf0f3;
+  border-bottom: 1px solid #edf0f3;
+  text-align: left;
+}
+
+.acc-contacts div + div {
+  margin-top: 10px;
+}
+
+.acc-contacts dt {
+  color: #69737e;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.acc-contacts dd {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.acc-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-bottom: 12px;
+  width: 100%;
+  margin-bottom: 18px;
 }
 
-.account-heading h2 {
-  margin: 0;
+.acc-stats div {
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: #f4f6f8;
 }
 
-.account-heading span {
-  min-width: 28px;
-  padding: 2px 10px;
+.acc-stats strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.acc-stats span {
+  color: #69737e;
+  font-size: 11px;
+}
+
+.acc-stat-wide {
+  grid-column: 1 / -1;
+}
+
+.acc-catalog-link {
+  width: 100%;
+}
+
+/* Заказы */
+
+.acc-orders-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.acc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.acc-filter {
+  padding: 7px 13px;
+  border: 1px solid #d8dde2;
   border-radius: 999px;
-  background: #151a21;
+  background: #fff;
+  color: #343a40;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.acc-filter:hover {
+  border-color: #f26b21;
+}
+
+.acc-filter-active {
+  border-color: #171a1f;
+  background: #171a1f;
   color: #fff;
-  text-align: center;
+}
+
+.acc-message {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-left: 4px solid #19713a;
+  border-radius: 4px;
+  background: #edf9f0;
+  color: #12532b;
   font-size: 14px;
 }
 
-.account-message {
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: #eef6ee;
-  color: #1f5f2a;
-}
-
-.account-empty {
-  padding: 32px;
-  text-align: center;
+.acc-empty {
+  padding: 36px 20px;
+  border: 1px dashed #b9c1c9;
+  border-radius: 14px;
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  text-align: center;
 }
 
-.account-orders {
+.acc-empty p {
+  margin-bottom: 14px;
+  color: #59636e;
+}
+
+.acc-orders {
   display: grid;
   gap: 16px;
 }
 
-.account-order {
+.acc-order {
   padding: 20px;
+  border: 1px solid #d8dde2;
+  border-radius: 14px;
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 3px 12px rgb(23 26 31 / 6%);
 }
 
-.account-order-head,
-.account-order-foot {
+.acc-order-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  color: inherit;
+  gap: 10px;
 }
 
-.account-order-head > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.acc-order-top strong {
+  display: block;
+  font-size: 18px;
 }
 
-.account-order-head > div span {
-  color: #5a6572;
-  font-size: 14px;
+.acc-order-top small {
+  color: #69737e;
+  font-size: 12px;
 }
 
-.account-order ul {
-  margin: 16px 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid #e4e8ec;
-}
-
-.account-order li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid #e4e8ec;
-}
-
-.order-status {
+.acc-status {
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  background: #e8edf2;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.account-order-head .order-status-NEW {
+.acc-status-NEW {
   background: #dbeafe;
   color: #1d4ed8;
 }
 
-.account-order-head .order-status-CONFIRMED {
+.acc-status-CONFIRMED {
   background: #fef3c7;
   color: #92400e;
 }
 
-.account-order-head .order-status-COMPLETED {
+.acc-status-COMPLETED {
   background: #dcfce7;
   color: #166534;
 }
 
-.account-order-head .order-status-CANCELLED {
+.acc-status-CANCELLED {
   background: #fee2e2;
   color: #991b1b;
 }
 
-.account-cancel {
-  padding: 8px 16px;
+/* Ход заказа */
+
+.acc-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 18px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.acc-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #9ba6b2;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.acc-step::before {
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  left: -50%;
+  z-index: 0;
+  height: 3px;
+  background: #e3e7eb;
+  content: "";
+}
+
+.acc-step:first-child::before {
+  display: none;
+}
+
+.acc-step-dot {
+  position: relative;
+  z-index: 1;
+  width: 15px;
+  height: 15px;
+  border: 3px solid #e3e7eb;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.acc-step-done {
+  color: #171a1f;
+}
+
+.acc-step-done::before {
+  background: #f26b21;
+}
+
+.acc-step-done .acc-step-dot {
+  border-color: #f26b21;
+  background: #f26b21;
+}
+
+.acc-cancelled {
+  margin: 14px 0 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff0ef;
+  color: #821b13;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Состав */
+
+.acc-items {
+  margin: 16px 0;
+  padding: 0;
+  border-top: 1px solid #edf0f3;
+  list-style: none;
+}
+
+.acc-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf0f3;
+  font-size: 14px;
+}
+
+.acc-meta {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.acc-meta div {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.acc-meta dt {
+  color: #69737e;
+}
+
+.acc-meta dd {
+  overflow-wrap: anywhere;
+}
+
+.acc-pay {
+  font-weight: 700;
+}
+
+.acc-pay-PAID {
+  color: #166534;
+}
+
+.acc-pay-UNPAID {
+  color: #92400e;
+}
+
+.acc-pay-REFUNDED {
+  color: #991b1b;
+}
+
+.acc-totals {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f7f8fa;
+}
+
+.acc-totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  color: #59636e;
+  font-size: 14px;
+}
+
+.acc-total-main {
+  margin-top: 6px;
+  padding-top: 8px !important;
+  border-top: 1px solid #e3e7eb;
+  color: #171a1f !important;
+  font-size: 16px !important;
+  font-weight: 800;
+}
+
+.acc-total-main strong {
+  color: #b84a00;
+  font-size: 20px;
+}
+
+.acc-order-actions {
+  margin-top: 14px;
+}
+
+.acc-cancel {
+  padding: 9px 16px;
   border: 1px solid #c0392b;
   border-radius: 8px;
   background: transparent;
   color: #c0392b;
-  font-weight: 600;
-  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.account-cancel:hover:not(:disabled) {
+.acc-cancel:hover:not(:disabled) {
   background: #c0392b;
   color: #fff;
 }
 
-.account-cancel:disabled {
+.acc-cancel:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-@media (max-width: 600px) {
-  .account-profile {
-    gap: 14px;
-    padding: 18px;
+@media (max-width: 860px) {
+  .acc-layout {
+    grid-template-columns: 1fr;
   }
 
-  .account-avatar {
-    width: 52px;
-    height: 52px;
-    font-size: 22px;
+  .acc-profile {
+    position: static;
   }
+}
 
-  .account-info {
-    min-width: 0;
-    flex-basis: calc(100% - 70px);
-  }
-
-  .account-info p {
-    overflow-wrap: anywhere;
-  }
-
-  .account-order {
+@media (max-width: 520px) {
+  .acc-order {
     padding: 16px;
   }
 
-  .account-order li {
+  .acc-items li {
     flex-direction: column;
     gap: 2px;
   }
 
-  .account-order-foot {
-    flex-direction: column;
-    align-items: stretch;
+  .acc-meta div {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 
-  .account-cancel {
+  .acc-cancel {
     width: 100%;
   }
 }

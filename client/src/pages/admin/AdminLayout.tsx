@@ -1,9 +1,16 @@
-import { Outlet, NavLink } from "react-router-dom";
+import { Outlet, NavLink, useLocation } from "react-router-dom";
 import "./AdminLayout.css";
 
 export function AdminLayout() {
+  const location = useLocation();
+
   return (
-    <div className="container">
+    <main className="container admin">
+      <div className="admin-header">
+        <span className="im-eyebrow">IRONMART / УПРАВЛЕНИЕ</span>
+        <h1>Панель администратора</h1>
+      </div>
+
       <nav className="admin-nav" aria-label="Админ-панель">
         <NavLink to="/admin/products">Товары</NavLink>
         <NavLink to="/admin/orders">Заказы</NavLink>
@@ -12,7 +19,9 @@ export function AdminLayout() {
         </NavLink>
       </nav>
 
-      <Outlet />
-    </div>
+      <div key={location.pathname} className="im-page">
+        <Outlet />
+      </div>
+    </main>
   );
 }

@@ -467,3 +467,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+.im-choice-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.im-choice-text small {
+  color: #69737e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.im-choice-active .im-choice-text small {
+  color: #8a4a1f;
+}
+
+.im-card-form {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid #d8dde2;
+  border-radius: 10px;
+  background: #f7f8fa;
+}
+
+.im-pay-note {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-left: 3px solid #f26b21;
+  border-radius: 4px;
+  background: #fff4ec;
+  color: #6e3210;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.im-card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}

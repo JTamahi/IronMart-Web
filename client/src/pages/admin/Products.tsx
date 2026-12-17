@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "../../api/api";
+import { formatPrice } from "../../data/products";
 
 type Product = {
   id: number;
@@ -24,6 +25,8 @@ type ProductForm = {
   unit: string;
   categoryId: string;
 };
+
+type Notice = { text: string; kind: "ok" | "error" };
 
 const emptyForm: ProductForm = {
   name: "",
@@ -67,13 +70,26 @@ function toPayload(f: ProductForm) {
   };
 }
 
+function stockChip(stock: number) {
+  if (stock === 0) {
+    return <span className="admin-chip admin-chip-danger">Нет в наличии</span>;
+  }
+
+  if (stock <= 5) {
+    return <span className="admin-chip admin-chip-warn">Мало: {stock}</span>;
+  }
+
+  return <span className="admin-chip admin-chip-ok">В наличии: {stock}</span>;
+}
+
 export function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<ProductForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState<ProductForm>(emptyForm);
@@ -98,6 +114,16 @@ export function AdminProducts() {
     load();
   }, []);
 
+  const stats = useMemo(
+    () => ({
+      total: products.length,
+      active: products.filter((p) => p.isActive).length,
+      low: products.filter((p) => p.stock > 0 && p.stock <= 5).length,
+      out: products.filter((p) => p.stock === 0).length,
+    }),
+    [products]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return products;
@@ -110,7 +136,7 @@ export function AdminProducts() {
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
-    setMessage("");
+    setNotice(null);
     try {
       await api.createProduct(
         toPayload({
@@ -119,27 +145,34 @@ export function AdminProducts() {
         })
       );
       setForm(emptyForm);
-      setMessage("Товар добавлен");
+      setShowForm(false);
+      setNotice({ text: "Товар добавлен", kind: "ok" });
       await load();
     } catch (err) {
-      setMessage(errorText(err, "Не удалось добавить товар"));
+      setNotice({
+        text: errorText(err, "Не удалось добавить товар"),
+        kind: "error",
+      });
     }
   };
 
   const startEdit = (p: Product) => {
     setEditingId(p.id);
     setEditForm(toForm(p));
-    setMessage("");
+    setNotice(null);
   };
 
   const saveEdit = async (id: number) => {
     try {
       await api.updateProduct(id, toPayload(editForm));
       setEditingId(null);
-      setMessage("Изменения сохранены");
+      setNotice({ text: "Изменения сохранены", kind: "ok" });
       await load();
     } catch (err) {
-      setMessage(errorText(err, "Не удалось сохранить"));
+      setNotice({
+        text: errorText(err, "Не удалось сохранить"),
+        kind: "error",
+      });
     }
   };
 
@@ -148,7 +181,10 @@ export function AdminProducts() {
       await api.updateProduct(p.id, { isActive: !p.isActive });
       await load();
     } catch (err) {
-      setMessage(errorText(err, "Не удалось изменить видимость"));
+      setNotice({
+        text: errorText(err, "Не удалось изменить видимость"),
+        kind: "error",
+      });
     }
   };
 
@@ -156,17 +192,17 @@ export function AdminProducts() {
     if (!window.confirm(`Удалить товар «${p.name}» полностью?`)) return;
     try {
       await api.deleteProduct(p.id);
-      setMessage("Товар удалён");
+      setNotice({ text: "Товар удалён", kind: "ok" });
       await load();
     } catch (err) {
-      setMessage(errorText(err, "Не удалось удалить товар"));
+      setNotice({
+        text: errorText(err, "Не удалось удалить товар"),
+        kind: "error",
+      });
     }
   };
 
-  const fields = (
-    f: ProductForm,
-    set: (v: ProductForm) => void
-  ) => (
+  const fields = (f: ProductForm, set: (v: ProductForm) => void) => (
     <>
       <label>
         Название
@@ -229,92 +265,160 @@ export function AdminProducts() {
     </>
   );
 
-  if (loading) return <div>Загрузка...</div>;
+  if (loading) return <div className="admin-empty">Загрузка...</div>;
   if (error) return <div className="error">Ошибка: {error}</div>;
 
   return (
     <div>
-      <h1>Товары</h1>
+      <div className="admin-stats">
+        <div className="admin-stat">
+          <span>Всего товаров</span>
+          <strong>{stats.total}</strong>
+        </div>
+        <div className="admin-stat">
+          <span>Показаны в каталоге</span>
+          <strong>{stats.active}</strong>
+        </div>
+        <div className="admin-stat admin-stat-warn">
+          <span>Заканчиваются</span>
+          <strong>{stats.low}</strong>
+        </div>
+        <div className="admin-stat admin-stat-danger">
+          <span>Нет в наличии</span>
+          <strong>{stats.out}</strong>
+        </div>
+      </div>
 
-      {message && (
-        <p role="status" style={{ marginTop: 8 }}>
-          {message}
+      {notice && (
+        <p
+          role="status"
+          className={`admin-message ${
+            notice.kind === "error" ? "admin-message-error" : ""
+          }`}
+        >
+          {notice.text}
         </p>
       )}
 
-      <form
-        onSubmit={create}
-        className="card"
-        style={{ marginTop: 16, maxWidth: 420 }}
-      >
-        <h2>Новый товар</h2>
-        {fields(form, setForm)}
-        <button className="btn" type="submit">
-          Добавить товар
+      <div className="admin-toolbar">
+        <label className="admin-search">
+          <span>Поиск товара</span>
+          <input
+            type="search"
+            placeholder="Название, категория или ID"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+
+        <button
+          type="button"
+          className="admin-btn admin-btn-primary"
+          onClick={() => setShowForm((value) => !value)}
+        >
+          {showForm ? "Закрыть форму" : "Новый товар"}
         </button>
-      </form>
-
-      <label style={{ display: "block", marginTop: 24, maxWidth: 420 }}>
-        Поиск товара
-        <input
-          type="search"
-          placeholder="Название, категория или ID"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </label>
-
-      <p style={{ marginTop: 8 }}>Найдено: {filtered.length}</p>
-
-      <div className="grid" style={{ marginTop: 16 }}>
-        {filtered.map((p) => (
-          <div key={p.id} className="card">
-            {editingId === p.id ? (
-              <>
-                {fields(editForm, setEditForm)}
-                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                  <button className="btn" onClick={() => saveEdit(p.id)}>
-                    Сохранить
-                  </button>
-                  <button className="btn" onClick={() => setEditingId(null)}>
-                    Отмена
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <strong>
-                  #{p.id} {p.name}
-                </strong>
-                <div>Категория: {p.category}</div>
-                <div>
-                  {(p.priceMinor / 100).toFixed(2)} ₸ / {p.unit}
-                </div>
-                <div>Остаток: {p.stock}</div>
-                <div>Активен: {p.isActive ? "да" : "нет"}</div>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    flexWrap: "wrap",
-                    marginTop: 8,
-                  }}
-                >
-                  <button className="btn" onClick={() => startEdit(p)}>
-                    Изменить
-                  </button>
-                  <button className="btn" onClick={() => toggleActive(p)}>
-                    {p.isActive ? "Скрыть" : "Показать"}
-                  </button>
-                  <button className="btn" onClick={() => remove(p)}>
-                    Удалить
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        ))}
       </div>
+
+      {showForm && (
+        <form onSubmit={create} className="admin-panel">
+          <h2>Новый товар</h2>
+          <div className="admin-form-grid">{fields(form, setForm)}</div>
+          <button className="admin-btn admin-btn-primary" type="submit">
+            Добавить товар
+          </button>
+        </form>
+      )}
+
+      <p className="admin-meta">Найдено: {filtered.length}</p>
+
+      {filtered.length === 0 ? (
+        <div className="admin-empty">Ничего не найдено</div>
+      ) : (
+        <div className="admin-grid">
+          {filtered.map((p) => (
+            <article
+              key={p.id}
+              className={`admin-product ${
+                p.isActive ? "" : "admin-product-hidden"
+              }`}
+            >
+              {editingId === p.id ? (
+                <>
+                  <div className="admin-form-grid admin-form-compact">
+                    {fields(editForm, setEditForm)}
+                  </div>
+                  <div className="admin-actions">
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-primary"
+                      onClick={() => saveEdit(p.id)}
+                    >
+                      Сохранить
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      onClick={() => setEditingId(null)}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="admin-product-top">
+                    <span className="admin-id">#{p.id}</span>
+                    <span className="admin-chip">{p.category}</span>
+                    {!p.isActive && (
+                      <span className="admin-chip admin-chip-muted">
+                        Скрыт
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="admin-product-body">
+                    <h3>{p.name}</h3>
+                    <p className="admin-product-desc">
+                      {p.description ?? "Описание отсутствует."}
+                    </p>
+
+                    <div className="admin-price">
+                      {formatPrice(p.priceMinor)} <span>/ {p.unit}</span>
+                    </div>
+
+                    {stockChip(p.stock)}
+                  </div>
+
+                  <div className="admin-actions">
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      onClick={() => startEdit(p)}
+                    >
+                      Изменить
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      onClick={() => toggleActive(p)}
+                    >
+                      {p.isActive ? "Скрыть" : "Показать"}
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => remove(p)}
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
