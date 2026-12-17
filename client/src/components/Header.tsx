@@ -15,6 +15,7 @@ export function Header() {
 
         <nav className="im-nav">
           <NavLink to="/catalog">Каталог</NavLink>
+          <NavLink to="/quiz">Викторина</NavLink>
           <NavLink to="/cart">Корзина</NavLink>
           {user && <NavLink to="/account">Кабинет</NavLink>}
           {isAdmin && <NavLink to="/admin/products">Админка</NavLink>}

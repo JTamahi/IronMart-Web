@@ -12,6 +12,7 @@ import { Account } from "./pages/Account";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 import { AdminProducts } from "./pages/admin/Products";
 import { AdminOrders } from "./pages/admin/Orders";
+import { Quiz } from "./pages/Quiz";
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/quiz" element={<Quiz />} />
         <Route path="/products/:id" element={<ProductPage />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
