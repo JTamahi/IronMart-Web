@@ -290,7 +290,6 @@ async function updateOrderStatus(req, res) {
   res.json(result);
 }
 
-
 module.exports = {
   check,
   getCategories,

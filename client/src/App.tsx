@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { Header } from "./components/Header";
+import { ChatWidget } from "./components/ChatWidget";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Home } from "./pages/Home";
 import { Catalog } from "./pages/Catalog";
@@ -63,6 +64,8 @@ export default function App() {
           </Route>
         </Routes>
       </div>
+
+      <ChatWidget />
     </>
   );
 }

@@ -7,6 +7,7 @@ const productsRouter = require("./routes/products");
 const authRouter = require("./routes/auth");
 const adminRouter = require("./routes/admin");
 const ordersRouter = require("./routes/orders");
+const chatRouter = require("./routes/chat");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -19,6 +20,7 @@ app.use("/api/products", productsRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/chat", chatRouter);
 
 app.get("/api/health", async (req, res) => {
   const result = await pool.query("SELECT NOW() AS database_time");
