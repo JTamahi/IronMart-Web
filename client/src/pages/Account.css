@@ -190,3 +190,43 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+@media (max-width: 600px) {
+  .account-profile {
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .account-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+  }
+
+  .account-info {
+    min-width: 0;
+    flex-basis: calc(100% - 70px);
+  }
+
+  .account-info p {
+    overflow-wrap: anywhere;
+  }
+
+  .account-order {
+    padding: 16px;
+  }
+
+  .account-order li {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .account-order-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .account-cancel {
+    width: 100%;
+  }
+}

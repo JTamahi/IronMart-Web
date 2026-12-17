@@ -1,31 +1,41 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import "./Header.css";
 
 export function Header() {
   const { user, logout, isAdmin } = useAuth();
 
   return (
     <header>
-      <div className="container">
-        <nav>
-          <Link to="/">IronMart</Link>
-          <Link to="/catalog">Каталог</Link>
-          <Link to="/cart">Корзина</Link>
+      <div className="container im-header-inner">
+        <Link className="im-brand" to="/">
+          <span className="im-brand-mark">IM</span>
+          IronMart
+        </Link>
+
+        <nav className="im-nav">
+          <NavLink to="/catalog">Каталог</NavLink>
+          <NavLink to="/cart">Корзина</NavLink>
+          {user && <NavLink to="/account">Кабинет</NavLink>}
+          {isAdmin && <NavLink to="/admin/products">Админка</NavLink>}
+        </nav>
+
+        <div className="im-header-actions">
           {user ? (
-            <>
-              <Link to="/account">Кабинет</Link>
-              {isAdmin && <Link to="/admin/products">Админка</Link>}
-              <button className="btn" onClick={logout}>
-                Выйти
-              </button>
-            </>
+            <button type="button" className="im-logout" onClick={logout}>
+              Выйти
+            </button>
           ) : (
             <>
-              <Link to="/login">Вход</Link>
-              <Link to="/register">Регистрация</Link>
+              <Link className="im-header-login" to="/login">
+                Вход
+              </Link>
+              <Link className="btn im-header-register" to="/register">
+                Регистрация
+              </Link>
             </>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

@@ -279,3 +279,38 @@ li {
     grid-template-columns: 1fr;
   }
 }
+
+img,
+svg {
+  max-width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+@media (max-width: 600px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+}
+
+.im-notice {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 4px solid #f26b21;
+  border-radius: 4px;
+  background: #fff4ec;
+  color: #6e3210;
+  font-size: 14px;
+}
+
+.im-notice p {
+  margin: 2px 0;
+}

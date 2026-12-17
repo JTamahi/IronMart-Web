@@ -1,52 +1,142 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { FastenerIllustration } from "./Catalog";
+import { formatPrice, type ProductKind } from "../data/products";
 import "./Home.css";
 
-const categories = [
+type FeaturedProduct = {
+  id: number;
+  name: string;
+  category: string;
+  priceMinor: number;
+  stock: number;
+  unit: string;
+};
+
+const iconProps = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+const ScrewIcon = () => (
+  <svg {...iconProps}>
+    <path d="M6 3h12l-2 4H8z" />
+    <path d="M12 7v14" />
+    <path d="M9 11l6-2M9 15l6-2M9 19l6-2" />
+  </svg>
+);
+
+const BoltIcon = () => (
+  <svg {...iconProps}>
+    <path d="M8 3h8l2 3.5-2 3.5H8L6 6.5z" />
+    <path d="M10 10v11h4V10" />
+    <path d="M10 14h4M10 18h4" />
+  </svg>
+);
+
+const NailIcon = () => (
+  <svg {...iconProps}>
+    <path d="M6 4h12" />
+    <path d="M12 4v14" />
+    <path d="M10 18l2 3 2-3" />
+  </svg>
+);
+
+const WasherIcon = () => (
+  <svg {...iconProps}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="3.5" />
+  </svg>
+);
+
+const categories: { icon: ReactNode; title: string; text: string }[] = [
   {
-    icon: "⚙",
+    icon: <ScrewIcon />,
     title: "Саморезы",
     text: "По дереву, металлу, гипсокартону и кровле.",
-    search: "Саморезы",
   },
   {
-    icon: "🔩",
+    icon: <BoltIcon />,
     title: "Болты и гайки",
     text: "Надёжные резьбовые соединения для монтажа.",
-    search: "Болты",
   },
   {
-    icon: "🔨",
+    icon: <NailIcon />,
     title: "Гвозди",
     text: "Строительные, финишные и другие виды гвоздей.",
-    search: "Гвозди",
   },
   {
-    icon: "⭕",
+    icon: <WasherIcon />,
     title: "Шайбы",
     text: "Плоские шайбы для защиты и усиления соединений.",
-    search: "Шайбы",
   },
 ];
 
-const benefits = [
+const showcase: { kind: ProductKind; label: string }[] = [
+  { kind: "screw", label: "Саморезы" },
+  { kind: "bolt", label: "Болты" },
+  { kind: "nut", label: "Гайки" },
+  { kind: "washer", label: "Шайбы" },
+];
+
+const steps = [
   {
     number: "01",
-    title: "Узкая специализация",
-    text: "Только крепёжные изделия: без лишних категорий и путаницы.",
+    title: "Выберите крепёж",
+    text: "Ищите по названию или размеру, фильтруйте по категории.",
   },
   {
     number: "02",
-    title: "Понятные характеристики",
-    text: "Размер, покрытие, материал и тип крепежа указаны в карточке товара.",
+    title: "Соберите корзину",
+    text: "Добавляйте упаковки и проверяйте итоговую сумму.",
   },
   {
     number: "03",
-    title: "Удобный заказ",
-    text: "Добавляйте упаковки в корзину и проверяйте итоговую сумму.",
+    title: "Оформите заказ",
+    text: "Самовывоз или доставка, статус заказа — в личном кабинете.",
   },
 ];
 
+function getKind(category: string): ProductKind {
+  switch (category) {
+    case "Гвозди":
+      return "nail";
+    case "Болты":
+      return "bolt";
+    case "Гайки":
+      return "nut";
+    case "Шайбы":
+      return "washer";
+    default:
+      return "screw";
+  }
+}
+
 export function Home() {
+  const [featured, setFeatured] = useState<FeaturedProduct[]>([]);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const response = await fetch("/api/products");
+        if (!response.ok) return;
+
+        const data: FeaturedProduct[] = await response.json();
+        setFeatured(data.filter((item) => item.stock > 0).slice(0, 4));
+      } catch {
+        // блок популярных товаров просто не показывается
+      }
+    }
+
+    load();
+  }, []);
+
   return (
     <main className="im-home">
       <section className="im-hero">
@@ -60,8 +150,8 @@ export function Home() {
             </h1>
 
             <p>
-              IronMart — учебный интернет-магазин крепёжных изделий:
-              саморезов, гвоздей, болтов, гаек и шайб.
+              Интернет-магазин крепёжных изделий: саморезы, гвозди, болты,
+              гайки и шайбы с понятными размерами и наличием.
             </p>
 
             <div className="im-hero-actions">
@@ -70,67 +160,40 @@ export function Home() {
               </Link>
 
               <a className="im-hero-secondary-button" href="#categories">
-                Смотреть категории
+                Категории
               </a>
             </div>
 
             <div className="im-hero-stats">
               <div>
-                <strong>6+</strong>
-                <span>товаров в каталоге</span>
+                <strong>5</strong>
+                <span>видов крепежа</span>
               </div>
 
               <div>
-                <strong>4</strong>
-                <span>основные категории</span>
+                <strong>2</strong>
+                <span>способа получения</span>
               </div>
 
               <div>
-                <strong>24/7</strong>
-                <span>демо-доступ к сайту</span>
+                <strong>1 клик</strong>
+                <span>до отмены заказа</span>
               </div>
             </div>
           </div>
 
-          <div className="im-hero-visual" aria-hidden="true">
-            <div className="im-hero-circle im-hero-circle-one" />
-            <div className="im-hero-circle im-hero-circle-two" />
-
-            <div className="im-hero-screw im-hero-screw-one">
-              <div className="im-screw-head" />
-              <div className="im-screw-thread" />
-              <div className="im-screw-tip" />
-            </div>
-
-            <div className="im-hero-nut">
-              <div className="im-nut-hole" />
-            </div>
-
-            <div className="im-hero-washer">
-              <div className="im-washer-hole" />
-            </div>
-
-            <span className="im-hero-visual-text">IRON / STEEL / FIX</span>
+          <div className="im-showcase" aria-hidden="true">
+            {showcase.map((item) => (
+              <div className="im-showcase-tile" key={item.label}>
+                <FastenerIllustration kind={item.kind} />
+                <span>{item.label}</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="im-home-intro">
-        <div className="container im-home-intro-layout">
-          <div>
-            <span className="im-eyebrow">О ПРОЕКТЕ</span>
-            <h2>Небольшой магазин для больших соединений</h2>
-          </div>
-
-          <p>
-            Мы сделали IronMart узконаправленным: вместо огромного
-            маркетплейса здесь собраны базовые виды крепежа. Так проще быстро
-            найти нужный размер, увидеть характеристики и оформить заказ.
-          </p>
-        </div>
-      </section>
-
-      <section id="categories" className="container im-home-categories">
+      <section id="categories" className="container im-section">
         <div className="im-section-heading">
           <div>
             <span className="im-eyebrow">КАТЕГОРИИ</span>
@@ -152,58 +215,76 @@ export function Home() {
               <span className="im-category-icon">{category.icon}</span>
               <h3>{category.title}</h3>
               <p>{category.text}</p>
-              <span className="im-category-arrow">Подробнее →</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="im-home-banner">
-        <div className="container im-home-banner-layout">
-          <div>
-            <span className="im-eyebrow">КРЕПЁЖ ДЛЯ МОНТАЖА</span>
-            <h2>Выбирай по размеру, а не на глаз.</h2>
-            <p>
-              В каждой карточке товара есть диаметр, длина, тип покрытия,
-              упаковка и наличие на складе.
-            </p>
+      {featured.length > 0 && (
+        <section className="container im-section">
+          <div className="im-section-heading">
+            <div>
+              <span className="im-eyebrow">В НАЛИЧИИ</span>
+              <h2>Популярные товары</h2>
+            </div>
+
+            <Link to="/catalog" className="im-all-catalog-link">
+              Все товары →
+            </Link>
           </div>
 
-          <Link className="im-banner-button" to="/catalog">
-            Найти крепёж
-          </Link>
-        </div>
-      </section>
+          <div className="im-feature-grid">
+            {featured.map((product) => (
+              <Link
+                key={product.id}
+                className="im-feature-card"
+                to={`/products/${product.id}`}
+              >
+                <div className="im-feature-visual">
+                  <FastenerIllustration kind={getKind(product.category)} />
+                </div>
 
-      <section className="container im-home-benefits">
+                <div className="im-feature-body">
+                  <span className="im-feature-category">
+                    {product.category}
+                  </span>
+                  <h3>{product.name}</h3>
+
+                  <div className="im-feature-bottom">
+                    <strong>{formatPrice(product.priceMinor)}</strong>
+                    <span>за {product.unit}</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="container im-section">
         <div className="im-section-heading">
           <div>
-            <span className="im-eyebrow">ПРИНЦИП РАБОТЫ</span>
-            <h2>Простой и понятный магазин</h2>
+            <span className="im-eyebrow">КАК ЭТО РАБОТАЕТ</span>
+            <h2>Три шага до заказа</h2>
           </div>
         </div>
 
-        <div className="im-benefits-grid">
-          {benefits.map((benefit) => (
-            <article key={benefit.number} className="im-benefit-card">
-              <span>{benefit.number}</span>
-              <h3>{benefit.title}</h3>
-              <p>{benefit.text}</p>
+        <div className="im-steps-grid">
+          {steps.map((step) => (
+            <article key={step.number} className="im-step-card">
+              <span>{step.number}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="container im-home-final-wrap">
-        <div className="im-home-final">
+      <section className="container im-section im-cta-section">
+        <div className="im-cta-box">
           <div>
-            <span className="im-eyebrow">IRONMART</span>
-
             <h2>Нужен крепёж для следующей задачи?</h2>
-
-            <p>
-              Открой каталог и добавь необходимые позиции в корзину.
-            </p>
+            <p>Откройте каталог и добавьте нужные позиции в корзину.</p>
           </div>
 
           <Link className="im-final-button" to="/catalog">

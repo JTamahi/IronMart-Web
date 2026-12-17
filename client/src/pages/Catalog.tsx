@@ -1,13 +1,9 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import { formatPrice, type Product, type ProductKind } from "../data/products";
+import { formatPrice, type ProductKind } from "../data/products";
+import { useCart } from "../cart/useCart";
 import "./Catalog.css";
-
-type CartItem = {
-  id: number;
-  quantity: number;
-};
 
 type ApiProduct = {
   id: number;
@@ -26,29 +22,6 @@ type ApiProduct = {
   categoryId: number;
   category: string;
 };
-
-function readCart(): CartItem[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem("cart") ?? "[]");
-
-    if (!Array.isArray(value)) return [];
-
-    return value.filter((item): item is CartItem => {
-      if (typeof item !== "object" || item === null) return false;
-      if (!("id" in item) || !("quantity" in item)) return false;
-
-      return (
-        typeof item.id === "number" &&
-        Number.isInteger(item.id) &&
-        typeof item.quantity === "number" &&
-        Number.isInteger(item.quantity) &&
-        item.quantity > 0
-      );
-    });
-  } catch {
-    return [];
-  }
-}
 
 function getProductKind(category: string): ProductKind {
   switch (category) {
@@ -170,12 +143,13 @@ export function FastenerIllustration({ kind }: { kind: ProductKind }) {
 }
 
 export function Catalog() {
+  const { count, quantityOf, add, reconcile } = useCart();
+
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Все");
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [cart, setCart] = useState<CartItem[]>(readCart);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -200,6 +174,18 @@ export function Catalog() {
     loadProducts();
   }, []);
 
+  useEffect(() => {
+    if (loading || error) return;
+
+    reconcile(
+      apiProducts.map((product) => ({
+        id: product.id,
+        name: product.name,
+        stock: product.stock,
+      }))
+    );
+  }, [loading, error, apiProducts, reconcile]);
+
   const categories: string[] = [
     "Все",
     ...Array.from(new Set(apiProducts.map((product) => product.category))),
@@ -217,27 +203,14 @@ export function Catalog() {
     return matchesCategory && text.includes(search.trim().toLowerCase());
   });
 
-  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  function addToCart(product: ApiProduct) {
+    const result = add(product.id, product.stock);
 
-  function addToCart(product: Product) {
-    const existing = cart.find((item) => item.id === product.id);
-    const quantity = existing?.quantity ?? 0;
-
-    if (quantity >= product.stock) {
+    if (result === "limit") {
       setMessage("В корзине уже весь доступный остаток этого товара.");
       return;
     }
 
-    const nextCart = existing
-      ? cart.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
-      : [...cart, { id: product.id, quantity: 1 }];
-
-    localStorage.setItem("cart", JSON.stringify(nextCart));
-    setCart(nextCart);
     setMessage(`${product.name} добавлен в корзину.`);
   }
 
@@ -251,7 +224,7 @@ export function Catalog() {
         </div>
 
         <div className="im-cart-counter">
-          В корзине: <strong>{cartCount}</strong>
+          В корзине: <strong>{count}</strong>
         </div>
       </div>
 
@@ -297,37 +270,13 @@ export function Catalog() {
       {!loading && !error && (
         <div className="im-product-grid">
           {filteredProducts.map((product, index) => {
-            const inCart =
-              cart.find((item) => item.id === product.id)?.quantity ?? 0;
+            const inCart = quantityOf(product.id);
 
             const unavailable = product.stock === 0;
             const limitReached = inCart >= product.stock;
             const size = [product.diameter, product.length]
               .filter(Boolean)
               .join(" × ");
-
-            const productForCart: Product = {
-              id: product.id,
-              name: product.name,
-              category: product.category,
-              description: product.description ?? "Описание отсутствует.",
-              fullDescription: product.description ?? "Описание отсутствует.",
-              size: size || "Крепёж",
-              priceMinor: product.priceMinor,
-              stock: product.stock,
-              unit: product.unit,
-              kind: getProductKind(product.category),
-              specifications: {
-                "Тип крепежа": product.name,
-                Диаметр: product.diameter ?? "—",
-                Длина: product.length ?? "—",
-                Материал: product.material ?? "—",
-                Покрытие: product.coating ?? "—",
-                "Тип головки": product.headType ?? "—",
-                "Тип шлица": product.driveType ?? "—",
-                Упаковка: product.unit,
-              },
-            };
 
             return (
               <article
@@ -399,7 +348,7 @@ export function Catalog() {
                         type="button"
                         className="im-buy-button"
                         disabled={unavailable || limitReached}
-                        onClick={() => addToCart(productForCart)}
+                        onClick={() => addToCart(product)}
                       >
                         {unavailable
                           ? "Нет"

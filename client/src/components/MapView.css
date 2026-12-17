@@ -1,0 +1,35 @@
+.im-map {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  height: 280px;
+  margin: 8px 0 14px;
+  overflow: hidden;
+  border: 1px solid #d8dde2;
+  border-radius: 10px;
+}
+
+.im-map-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.im-map-pick .leaflet-container {
+  cursor: crosshair;
+}
+
+.im-map-pin span {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border: 4px solid #171a1f;
+  border-radius: 50%;
+  background: #f26b21;
+  box-shadow: 0 0 0 3px rgb(242 107 33 / 35%);
+}
+
+@media (max-width: 480px) {
+  .im-map {
+    height: 250px;
+  }
+}

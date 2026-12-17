@@ -2,6 +2,14 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { api } from "../api/api";
+import { errorMessage } from "../api/errorMessage";
+import "./Auth.css";
+
+const Check = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
 
 export function Register() {
   const navigate = useNavigate();
@@ -9,12 +17,17 @@ export function Register() {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    password: "",
     phone: "",
+    password: "",
+    confirm: "",
   });
-
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const change =
+    (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
+      setForm((current) => ({ ...current, [key]: event.target.value }));
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -36,6 +49,11 @@ export function Register() {
       return;
     }
 
+    if (form.password !== form.confirm) {
+      setError("Пароли не совпадают");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -48,124 +66,126 @@ export function Register() {
 
       navigate("/login", { replace: true });
     } catch (err: unknown) {
-      let message =
-        err instanceof Error ? err.message : "Ошибка регистрации";
-
-      try {
-        const body: unknown = JSON.parse(message);
-
-        if (
-          typeof body === "object" &&
-          body !== null &&
-          "message" in body &&
-          typeof body.message === "string"
-        ) {
-          message = body.message;
-        }
-      } catch {
-        // Ответ уже содержит обычный текст ошибки.
-      }
-
-      setError(message);
+      setError(errorMessage(err, "Ошибка регистрации"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="container">
-      <h1>Регистрация</h1>
+    <main className="im-auth">
+      <section className="im-auth-brand">
+        <span className="im-eyebrow">IRONMART / FASTENERS</span>
+        <h1>Создайте аккаунт</h1>
+        <p>
+          Регистрация занимает меньше минуты и открывает доступ к заказам
+          и личному кабинету.
+        </p>
 
-      {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
-      )}
+        <ul className="im-auth-points">
+          <li><Check /> Пароль хранится в зашифрованном виде</li>
+          <li><Check /> Заказы всегда под рукой</li>
+          <li><Check /> Контакты нужны только для связи по заказу</li>
+        </ul>
+      </section>
 
-      <form
-        onSubmit={submit}
-        className="card"
-        style={{ marginTop: 16, maxWidth: 320 }}
-      >
-        <label>
-          Имя
-          <input
-            type="text"
-            autoComplete="name"
-            value={form.name}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                name: event.target.value,
-              }))
-            }
-            maxLength={100}
-            disabled={loading}
-            required
-          />
-        </label>
+      <section className="im-auth-panel">
+        <form className="im-auth-form" onSubmit={submit}>
+          <h2>Регистрация</h2>
+          <p className="im-auth-sub">Заполните данные для нового аккаунта</p>
 
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                email: event.target.value,
-              }))
-            }
-            maxLength={255}
-            disabled={loading}
-            required
-          />
-        </label>
+          {error && (
+            <div className="error" role="alert">
+              {error}
+            </div>
+          )}
 
-        <label>
-          Пароль
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                password: event.target.value,
-              }))
-            }
-            minLength={6}
-            disabled={loading}
-            required
-          />
-        </label>
+          <label>
+            Имя
+            <input
+              type="text"
+              autoComplete="name"
+              placeholder="Как к вам обращаться"
+              value={form.name}
+              onChange={change("name")}
+              maxLength={100}
+              disabled={loading}
+              required
+            />
+          </label>
 
-        <label>
-          Телефон
-          <input
-            type="tel"
-            autoComplete="tel"
-            value={form.phone}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                phone: event.target.value,
-              }))
-            }
-            maxLength={30}
-            disabled={loading}
-          />
-        </label>
+          <label>
+            Email
+            <input
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={form.email}
+              onChange={change("email")}
+              maxLength={255}
+              disabled={loading}
+              required
+            />
+          </label>
 
-        <button className="btn" type="submit" disabled={loading}>
-          {loading ? "Регистрация..." : "Зарегистрироваться"}
-        </button>
+          <label>
+            Телефон
+            <input
+              type="tel"
+              autoComplete="tel"
+              placeholder="+7 700 000 00 00"
+              value={form.phone}
+              onChange={change("phone")}
+              maxLength={30}
+              disabled={loading}
+            />
+          </label>
 
-        <div style={{ marginTop: 8 }}>
-          Уже есть аккаунт? <Link to="/login">Войти</Link>
-        </div>
-      </form>
-    </div>
+          <label>
+            Пароль
+            <div className="im-auth-password">
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="Минимум 6 символов"
+                value={form.password}
+                onChange={change("password")}
+                minLength={6}
+                disabled={loading}
+                required
+              />
+              <button
+                type="button"
+                className="im-auth-toggle"
+                onClick={() => setShowPassword((value) => !value)}
+              >
+                {showPassword ? "Скрыть" : "Показать"}
+              </button>
+            </div>
+          </label>
+
+          <label>
+            Повторите пароль
+            <input
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Ещё раз пароль"
+              value={form.confirm}
+              onChange={change("confirm")}
+              disabled={loading}
+              required
+            />
+          </label>
+
+          <button className="btn im-auth-submit" type="submit" disabled={loading}>
+            {loading ? "Регистрация..." : "Зарегистрироваться"}
+          </button>
+
+          <p className="im-auth-switch">
+            Уже есть аккаунт? <Link to="/login">Войти</Link>
+          </p>
+        </form>
+      </section>
+    </main>
   );
 }

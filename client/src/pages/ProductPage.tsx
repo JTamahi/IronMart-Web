@@ -2,12 +2,8 @@ import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { FastenerIllustration } from "./Catalog";
 import { formatPrice, type ProductKind } from "../data/products";
+import { useCart } from "../cart/useCart";
 import "./ProductPage.css";
-
-type CartItem = {
-  id: number;
-  quantity: number;
-};
 
 type ApiProduct = {
   id: number;
@@ -27,29 +23,6 @@ type ApiProduct = {
   category: string;
 };
 
-function readCart(): CartItem[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem("cart") ?? "[]");
-
-    if (!Array.isArray(value)) return [];
-
-    return value.filter((item): item is CartItem => {
-      if (typeof item !== "object" || item === null) return false;
-      if (!("id" in item) || !("quantity" in item)) return false;
-
-      return (
-        typeof item.id === "number" &&
-        typeof item.quantity === "number" &&
-        Number.isInteger(item.id) &&
-        Number.isInteger(item.quantity) &&
-        item.quantity > 0
-      );
-    });
-  } catch {
-    return [];
-  }
-}
-
 function getProductKind(category: string): ProductKind {
   switch (category) {
     case "Гвозди":
@@ -68,6 +41,7 @@ function getProductKind(category: string): ProductKind {
 export function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const productId = Number(id);
+  const { quantityOf, add } = useCart();
 
   const [product, setProduct] = useState<ApiProduct | null>(null);
   const [loading, setLoading] = useState(true);
@@ -155,26 +129,16 @@ export function ProductPage() {
   function addToCart() {
     if (unavailable) return;
 
-    const cart = readCart();
-    const existing = cart.find((item) => item.id === currentProduct.id);
-    const alreadyInCart = existing?.quantity ?? 0;
+    const alreadyInCart = quantityOf(currentProduct.id);
+    const result = add(currentProduct.id, currentProduct.stock, quantity);
 
-    if (alreadyInCart + quantity > currentProduct.stock) {
+    if (result === "limit") {
       setMessage(
         `Нельзя добавить больше. Доступно: ${currentProduct.stock} уп., уже в корзине: ${alreadyInCart} уп.`
       );
       return;
     }
 
-    const nextCart = existing
-      ? cart.map((item) =>
-          item.id === currentProduct.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        )
-      : [...cart, { id: currentProduct.id, quantity }];
-
-    localStorage.setItem("cart", JSON.stringify(nextCart));
     setMessage(`Добавлено в корзину: ${quantity} уп.`);
   }
 

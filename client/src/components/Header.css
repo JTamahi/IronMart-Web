@@ -1,0 +1,157 @@
+header .container.im-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.im-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.im-brand-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #f26b21;
+  color: #171a1f;
+  font-size: 14px;
+  font-weight: 900;
+  place-items: center;
+}
+
+header .im-nav {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-left: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+header .im-nav::-webkit-scrollbar {
+  display: none;
+}
+
+header .im-nav a {
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #c9d1d9;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+header .im-nav a:hover {
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+}
+
+header .im-nav a.active {
+  background: rgb(242 107 33 / 16%);
+  color: #f26b21;
+}
+
+.im-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+header .im-header-login {
+  padding: 8px 14px;
+  border: 1px solid #4d5660;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+header .im-header-login:hover {
+  border-color: #f26b21;
+  color: #f26b21;
+}
+
+header .im-header-register {
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.im-logout {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #4d5660;
+  border-radius: 6px;
+  background: transparent;
+  color: #e9edf0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.im-logout:hover {
+  border-color: #f26b21;
+  color: #f26b21;
+}
+
+/* Планшет и телефон: две строки */
+
+@media (max-width: 800px) {
+  header .container.im-header-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  header .im-nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-top: 8px;
+    border-top: 1px solid rgb(255 255 255 / 10%);
+  }
+
+  header .im-nav a {
+    padding: 7px 12px;
+    background: rgb(255 255 255 / 5%);
+  }
+
+  header .im-nav a.active {
+    background: rgb(242 107 33 / 18%);
+  }
+}
+
+@media (max-width: 480px) {
+  .im-brand {
+    font-size: 17px;
+  }
+
+  .im-brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  header .im-header-login {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  header .im-header-register {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .im-logout {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}

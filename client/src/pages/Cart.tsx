@@ -1,42 +1,111 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FastenerIllustration } from "./Catalog";
-import { formatPrice, getProductById } from "../data/products";
+import { formatPrice, type ProductKind } from "../data/products";
+import { useCart } from "../cart/useCart";
 import "./Cart.css";
 
-type CartItem = {
+type ApiProduct = {
   id: number;
-  quantity: number;
+  name: string;
+  diameter: string | null;
+  length: string | null;
+  priceMinor: number;
+  stock: number;
+  unit: string;
+  category: string;
 };
 
-function readCart(): CartItem[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem("cart") ?? "[]");
+type CartProduct = {
+  id: number;
+  name: string;
+  category: string;
+  size: string;
+  priceMinor: number;
+  stock: number;
+  unit: string;
+  kind: ProductKind;
+};
 
-    if (!Array.isArray(value)) return [];
-
-    return value.filter((item): item is CartItem => {
-      if (typeof item !== "object" || item === null) return false;
-      if (!("id" in item) || !("quantity" in item)) return false;
-
-      return (
-        typeof item.id === "number" &&
-        Number.isInteger(item.id) &&
-        typeof item.quantity === "number" &&
-        Number.isInteger(item.quantity) &&
-        item.quantity > 0
-      );
-    });
-  } catch {
-    return [];
+function getProductKind(category: string): ProductKind {
+  switch (category) {
+    case "Гвозди":
+      return "nail";
+    case "Болты":
+      return "bolt";
+    case "Гайки":
+      return "nut";
+    case "Шайбы":
+      return "washer";
+    default:
+      return "screw";
   }
 }
 
-export function Cart() {
-  const [cart, setCart] = useState<CartItem[]>(readCart);
+function toCartProduct(product: ApiProduct): CartProduct {
+  const size = [product.diameter, product.length]
+    .filter(Boolean)
+    .join(" × ");
 
-  const cartProducts = cart.flatMap((item) => {
-    const product = getProductById(item.id);
+  return {
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    size: size || "Крепёж",
+    priceMinor: product.priceMinor,
+    stock: product.stock,
+    unit: product.unit,
+    kind: getProductKind(product.category),
+  };
+}
+
+export function Cart() {
+  const { items, setQuantity, remove, clear, reconcile } = useCart();
+
+  const [products, setProducts] = useState<CartProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notices, setNotices] = useState<string[]>([]);
+
+  useEffect(() => {
+    async function loadProducts() {
+      try {
+        const response = await fetch("/api/products");
+
+        if (!response.ok) {
+          throw new Error("Не удалось получить товары");
+        }
+
+        const data: ApiProduct[] = await response.json();
+        setProducts(data.map(toCartProduct));
+      } catch {
+        setError("Не удалось загрузить товары. Проверь Backend.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProducts();
+  }, []);
+
+  useEffect(() => {
+    if (loading || error) return;
+
+    const notes = reconcile(
+      products.map((product) => ({
+        id: product.id,
+        name: product.name,
+        stock: product.stock,
+      }))
+    );
+
+    if (notes.length > 0) setNotices(notes);
+  }, [loading, error, products, reconcile]);
+
+  const productById = new Map(products.map((product) => [product.id, product]));
+
+  const cartProducts = items.flatMap((item) => {
+    const product = productById.get(item.id);
 
     if (!product) return [];
 
@@ -48,62 +117,66 @@ export function Cart() {
     0
   );
 
-  const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const totalCount = cartProducts.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
 
-  function saveCart(nextCart: CartItem[]) {
-    localStorage.setItem("cart", JSON.stringify(nextCart));
-    setCart(nextCart);
+  if (loading) {
+    return (
+      <main className="container im-cart-page">
+        <p>Загрузка корзины...</p>
+      </main>
+    );
   }
 
-  function increaseQuantity(productId: number) {
-    const product = getProductById(productId);
+  if (error) {
+    return (
+      <main className="container im-cart-page">
+        <p className="error">{error}</p>
 
-    if (!product) return;
-
-    const nextCart = cart.map((item) => {
-      if (item.id !== productId) return item;
-
-      return {
-        ...item,
-        quantity: Math.min(item.quantity + 1, product.stock),
-      };
-    });
-
-    saveCart(nextCart);
+        <Link className="btn" to="/catalog">
+          Вернуться в каталог
+        </Link>
+      </main>
+    );
   }
 
-  function decreaseQuantity(productId: number) {
-    const nextCart = cart
-      .map((item) => {
-        if (item.id !== productId) return item;
-
-        return {
-          ...item,
-          quantity: item.quantity - 1,
-        };
-      })
-      .filter((item) => item.quantity > 0);
-
-    saveCart(nextCart);
-  }
-
-  function removeItem(productId: number) {
-    const nextCart = cart.filter((item) => item.id !== productId);
-    saveCart(nextCart);
-  }
-
-  function clearCart() {
-    localStorage.removeItem("cart");
-    setCart([]);
-  }
+  const noticeBlock =
+    notices.length > 0 ? (
+      <div className="im-notice" role="status">
+        {notices.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+      </div>
+    ) : null;
 
   if (cartProducts.length === 0) {
     return (
       <main className="container im-cart-page">
+        {noticeBlock}
+
         <div className="im-cart-empty">
-          <span className="im-cart-empty-icon">🛒</span>
+          <span className="im-cart-empty-icon" aria-hidden="true">
+            <svg
+              width="44"
+              height="44"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="9" cy="20" r="1.5" />
+              <circle cx="18" cy="20" r="1.5" />
+              <path d="M2 3h3l2.5 12.5h11L21 7H6" />
+            </svg>
+          </span>
           <h1>Корзина пуста</h1>
-          <p>Добавьте саморезы, болты, гвозди или другой крепёж из каталога.</p>
+          <p>
+            Добавьте саморезы, болты, гвозди или другой крепёж из каталога.
+          </p>
 
           <Link className="btn" to="/catalog">
             Перейти в каталог
@@ -125,11 +198,13 @@ export function Cart() {
         <button
           type="button"
           className="im-clear-cart-button"
-          onClick={clearCart}
+          onClick={clear}
         >
           Очистить корзину
         </button>
       </div>
+
+      {noticeBlock}
 
       <div className="im-cart-layout">
         <section className="im-cart-items">
@@ -162,7 +237,7 @@ export function Cart() {
                   <button
                     type="button"
                     className="im-remove-cart-button"
-                    onClick={() => removeItem(product.id)}
+                    onClick={() => remove(product.id)}
                   >
                     Удалить
                   </button>
@@ -176,7 +251,7 @@ export function Cart() {
                   <div className="im-quantity-control">
                     <button
                       type="button"
-                      onClick={() => decreaseQuantity(product.id)}
+                      onClick={() => setQuantity(product.id, quantity - 1)}
                       aria-label={`Уменьшить количество: ${product.name}`}
                     >
                       −
@@ -186,7 +261,12 @@ export function Cart() {
 
                     <button
                       type="button"
-                      onClick={() => increaseQuantity(product.id)}
+                      onClick={() =>
+                        setQuantity(
+                          product.id,
+                          Math.min(quantity + 1, product.stock)
+                        )
+                      }
                       disabled={quantity >= product.stock}
                       aria-label={`Увеличить количество: ${product.name}`}
                     >
@@ -224,7 +304,6 @@ export function Cart() {
           <Link className="im-continue-shopping" to="/catalog">
             ← Продолжить покупки
           </Link>
-
         </aside>
       </div>
     </main>
