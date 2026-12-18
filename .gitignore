@@ -4,7 +4,6 @@ dist/
 
 # Secrets
 .env
-.env.*
 
 # Logs
 *.log
